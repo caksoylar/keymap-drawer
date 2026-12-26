@@ -146,7 +146,7 @@ _Default:_ `false`
 A mapping of certain field names to their values, characterizing key side drawing. Valid fields:
 
 - **`rel_x`**, **`rel_y`** (type: `float`): Position of internal key rectangle relative to the center of the key. _Default:_ `0`, `4`
-- **`rel_w`**, **`rel_y`** (type: `float`): Delta dimension between external key rectangle and internal key rectangle. _Default:_ `12`, `12`
+- **`rel_w`**, **`rel_h`** (type: `float`): Delta dimension between external key rectangle and internal key rectangle. _Default:_ `12`, `12`
 - **`rx`**, **`ry`** (type: `float`): Curvature of the rounded internal key rectangle. _Default:_ `4`, `4`
 
 #### `svg_style`[^1]

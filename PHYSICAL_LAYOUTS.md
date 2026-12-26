@@ -33,7 +33,7 @@ You can specify physical layouts using keyboard names, if they are available in 
 ## QMK `info.json` specification
 
 This is the [official QMK format](https://docs.qmk.fm/#/reference_info_json?id=layout-format) for physical key descriptions
-that every `info.json` file in the QMK firmware repository uses. `keymap-drawer` only uses the `x`, `y`, `r`, `rx` and `ry` fields.
+that every `info.json` file in the QMK firmware repository uses. `keymap-drawer` only uses the `x`, `y`, `w`, `h`, `r`, `rx` and `ry` fields.
 Note that `keymap-editor` utilizes [the same format](https://github.com/nickcoutsos/keymap-editor/wiki/Defining-keyboard-layouts) for `info.json`.
 QMK spec also lets you specify multiple "layouts" per keyboard corresponding to different layout macros to support physical variations.
 
@@ -45,17 +45,11 @@ QMK spec also lets you specify multiple "layouts" per keyboard corresponding to 
 You can create your own physical layout definitions in QMK format to use with `qmk_info_json`.[^1]
 The best way to generate such a JSON file is to use the interactive [Keymap Layout Helper tool](https://nickcoutsos.github.io/keymap-layout-tools/) tool by @nickcoutsos.
 This web app is useful to visualize a given JSON definition, re-order keys using the "Re-order" tool and generate one from scratch from various formats
-such as KLE or Kicad PCBs using the "Import" tool.[^2]
+such as KLE or Kicad PCBs using the "Import" tool.
 
 [^1]:
-    These JSON files should follow the official QMK schema which has a `layout` key that can contain multiple layouts as values.
+    These JSON files should follow the official QMK schema which has a `layouts` key that can contain multiple layouts as values.
     You can also use a JSON that consists of a list of key specs as a shortcut for a single layout, specific to `keymap-drawer`.
-
-[^2]:
-    The behavior of the layout helper and `keymap-drawer` differs for rotated keys when omitting `rx`, `ry` parameters --
-    `keymap-drawer` assumes rotation around the key center and layout helper assumes rotation around the top left of the key.
-    For this reason it is recommended to explicitly specify `rx`, `ry` fields if `r` is specified. You might also want to omit the fields
-    besides `x`, `y`, `r`, `rx` and `ry` in your final JSON since they won't be used by `keymap-drawer`.
 
 ## ZMK devicetree physical layout specification
 
