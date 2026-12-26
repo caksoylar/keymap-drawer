@@ -19,7 +19,6 @@ dependencies = [
 
 [dependency-groups]
 dev = ["mypy", "pylint", "black", "pylint-pydantic", "types-pyyaml", "deptry>=0.22.0", "hjson"]
-lsp = ["python-lsp-server"]
 
 [project.scripts]
 keymap = 'keymap_drawer.__main__:main'
