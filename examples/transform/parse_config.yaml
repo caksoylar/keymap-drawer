@@ -1,0 +1,12 @@
+# Replace the example names under zmk_combos with the combo node names from your ZMK firmware.
+parse_config:
+  zmk_combos:
+    # These pairs share key positions. Place the nav labels below the others.
+    combo_lpar: &upper {align: top, offset: -0.4, width: 22, height: 22, dendron: false}
+    combo_rpar: *upper
+    combo_lbkt: *upper
+    combo_rbkt: *upper
+    combo_lt: &lower {align: bottom, offset: -0.4, width: 22, height: 22, dendron: false}
+    combo_gt: *lower
+    combo_lbrc: *lower
+    combo_rbrc: *lower

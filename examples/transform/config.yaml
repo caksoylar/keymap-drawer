@@ -1,0 +1,54 @@
+# See parse_config.yaml for optional ZMK overrides when starting from firmware.
+draw_config:
+  key_h: 84
+  combo_w: 40
+  combo_h: 30
+  small_pad: 5.0
+  svg_extra_style: |
+    svg.keymap { font-size: 18px; }
+    /* Combo styling */
+    rect.combo { fill: white; stroke: #888; }
+    text.combo { fill: #333; font-size: 9px; font-family: Arial, sans-serif; }
+    path.combo { stroke: #888; }
+
+    /* Layer activator key colors */
+    /* Defined after Combo styling to override */
+    .held-tl rect, .layer-tl rect { fill: #F93827; }
+    .held-tr rect, .layer-tr rect { fill: #2563EB; }
+    .held-bl rect, .layer-bl rect { fill: #16A34A; }
+    .held-br rect, .layer-br rect { fill: #FF9D23; }
+
+    /* Text on colored layer activator keys */
+    .held-tl text, .layer-tl text { fill: white; }
+    .held-tr text, .layer-tr text { fill: white; }
+    .held-bl text, .layer-bl text { fill: white; }
+    .held-br text, .layer-br text { fill: white; }
+
+    /* Corner legend text colors, sizing, and alignment */
+    /* text grows inward toward key center */
+    text.tl { fill: #F93827; font-size: 11px; text-anchor: start; dominant-baseline: hanging; }
+    text.tr { fill: #2563EB; font-size: 11px; text-anchor: end; dominant-baseline: hanging; }
+    text.bl { fill: #16A34A; font-size: 11px; text-anchor: start; dominant-baseline: auto; }
+    text.br { fill: #FF9D23; font-size: 11px; text-anchor: end; dominant-baseline: auto; }
+
+    /* Corner glyph colors */
+    use.tl { fill: #F93827; }
+    use.tr { fill: #2563EB; }
+    use.bl { fill: #16A34A; }
+    use.br { fill: #FF9D23; }
+
+  glyph_tap_size: 18
+  glyph_hold_size: 12
+  glyph_shifted_size: 10
+
+# Used in keymap transform
+transform_config:
+  hidden_corner_legends:
+    - ⇧
+    - ⌃
+    - ⌥
+    - ⌘
+    - Nav
+    - Spc
+    - sticky
+    - num

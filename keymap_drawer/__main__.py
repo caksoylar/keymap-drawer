@@ -17,6 +17,13 @@ from keymap_drawer.config import Config, DrawConfig
 from keymap_drawer.draw import KeymapDrawer
 from keymap_drawer.keymap import KeymapData
 from keymap_drawer.parse import KanataKeymapParser, QmkJsonParser, ZmkKeymapParser
+from keymap_drawer.transform.config import TransformConfig
+from keymap_drawer.transform.transformer import (
+    TransformError,
+    parse_combo_move_spec,
+    parse_layer_move_spec,
+    transform_keymap,
+)
 
 
 def _merge_keymaps(base: dict, new: dict) -> dict:
@@ -128,7 +135,45 @@ def dump_config(args: Namespace, config: Config) -> None:
     yaml.safe_dump(config.model_dump(), args.output, sort_keys=False, allow_unicode=True)
 
 
-def main() -> None:
+def _load_keymap_yaml(in_buf) -> dict:
+    data = yaml.safe_load(in_buf) or {}
+    if not isinstance(data, dict):
+        raise TransformError("input keymap YAML must deserialize to a mapping")
+    return data
+
+
+def transform(args: Namespace, config: Config) -> None:
+    """Transform a keymap YAML into another keymap YAML."""
+    try:
+        yaml_data = _load_keymap_yaml(args.keymap_yaml)
+        transform_config = config.transform_config
+        if (custom_config := yaml_data.get("transform_config")) is not None:
+            if not isinstance(custom_config, dict):
+                raise TransformError('input keymap "transform_config" must be a mapping')
+            transform_config = TransformConfig.model_validate(transform_config.model_dump() | custom_config)
+
+        move_layers = [parse_layer_move_spec(source, target) for source, target in args.move_layer or []]
+        move_combos = [parse_combo_move_spec(source_set, target) for source_set, target in args.move_combos or []]
+        transformed = transform_keymap(
+            yaml_data,
+            transform_config=transform_config,
+            move_layers=move_layers,
+            move_combos=move_combos,
+            include_layers=args.include_layers,
+            exclude_layers=args.exclude_layers,
+        )
+        # Finish reading, validating and serializing before opening a possibly existing output.
+        output = yaml.safe_dump(transformed, width=160, sort_keys=False, default_flow_style=None, allow_unicode=True)
+        if args.output == "-":
+            sys.stdout.write(output)
+        else:
+            Path(args.output).write_text(output, encoding="utf-8")
+    except (ValueError, yaml.YAMLError, OSError) as exc:
+        print(f"Error: {exc}", file=sys.stderr)
+        sys.exit(2)
+
+
+def main() -> None:  # pylint: disable=too-many-statements
     """Parse the configuration and print SVG using KeymapDrawer."""
     parser = ArgumentParser(description=__doc__)
     parser.add_argument("-v", "--version", action="version", version=version("keymap-drawer"))
@@ -136,7 +181,7 @@ def main() -> None:
     parser.add_argument(
         "-c",
         "--config",
-        help="A YAML file containing settings for parsing and drawing, "
+        help="A YAML file containing settings for parsing, transforming and drawing, "
         "default can be dumped using `dump-config` command and to be modified",
         type=FileType("rt", encoding="utf-8"),
     )
@@ -258,8 +303,50 @@ def main() -> None:
         default=sys.stdout,
     )
 
+    transform_p = subparsers.add_parser(
+        "transform",
+        help="transform a keymap YAML into another YAML (lossy: comments/formatting are not preserved)",
+    )
+    transform_p.add_argument(
+        "keymap_yaml",
+        help="YAML file containing a keymap to transform",
+        type=FileType("rt", encoding="utf-8"),
+    )
+    transform_p.add_argument(
+        "--include-layers",
+        nargs="+",
+        metavar="LAYER",
+        help="Only keep these layers in the working set before applying moves",
+    )
+    transform_p.add_argument(
+        "--exclude-layers",
+        nargs="+",
+        metavar="LAYER",
+        help="Drop these layers after all moves have been applied",
+    )
+    transform_p.add_argument(
+        "--move-layer",
+        action="append",
+        nargs=2,
+        metavar=("SRC", "TARGET"),
+        help='Move a layer or a field, e.g. "Base stacked" or "Nav stacked:tr"',
+    )
+    transform_p.add_argument(
+        "--move-combos",
+        action="append",
+        nargs=2,
+        metavar=("SOURCE_SET", "TARGET"),
+        help='Move combos from "*" or a comma-separated source layer list to TARGET',
+    )
+    transform_p.add_argument(
+        "-o",
+        "--output",
+        help="Output to path instead of stdout",
+        default="-",
+    )
+
     dump_p = subparsers.add_parser(
-        "dump-config", help="dump default draw and parse config to stdout that can be passed to -c/--config option"
+        "dump-config", help="dump default config to stdout that can be passed to -c/--config option"
     )
     dump_p.add_argument(
         "-o",
@@ -281,6 +368,8 @@ def main() -> None:
             draw(args, config)
         case "parse":
             parse(args, config)
+        case "transform":
+            transform(args, config)
         case "dump-config":
             dump_config(args, config)
 

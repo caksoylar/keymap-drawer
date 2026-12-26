@@ -422,3 +422,35 @@ Also used when parsing DTS format physical layouts specified with `--dts-layout`
 _Type:_ `list[str]`
 
 _Default:_ `[]`
+
+## Transform Configuration
+
+These settings are nested under the `transform_config` field and apply to the `keymap transform` subcommand.
+Settings in the keymap YAML override the corresponding settings in the config file.
+These filters only apply to destination fields written by `--move-layer`. Moving a whole layer applies all three filters.
+
+#### `hidden_corner_legends`
+
+Legends to hide in the four corners, such as modifier symbols or glyphs like `$$mdi:pause$$`.
+
+_Type:_ `list[str]`
+
+_Default:_ `[]`
+
+#### `hidden_held_legends`
+
+Hold legend values to hide (e.g., "sticky").
+When a key's hold legend matches one of these values, it's removed from the output.
+
+_Type:_ `list[str]`
+
+_Default:_ `[]`
+
+#### `hidden_shifted_legends`
+
+Shifted legend values to hide.
+When a key's shifted legend matches one of these values, it's removed from the output.
+
+_Type:_ `list[str]`
+
+_Default:_ `[]`

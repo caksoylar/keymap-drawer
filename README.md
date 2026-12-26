@@ -22,7 +22,7 @@ Available as a [command-line tool](#command-line-tool-installation) or a [web ap
   - Alternatively, output a separate diagram per combo if you have tricky key position combinations
 - **Bootstrap** the YAML representation by automatically **parsing** QMK or ZMK keymap files
 - Arbitrary **physical keyboard layouts** (with rotated keys!) supported, along with parametrized ortho layouts
-- Both parsing and drawing are **customizable** with a config file
+- Parsing, transforming and drawing are **customizable** with a config file
 - Use **custom SVG icons** for legends, in addition to unicode text
 
 See examples in [the live web demo](https://caksoylar.github.io/keymap-drawer) for example inputs and outputs.
@@ -38,6 +38,7 @@ It also decouples the physical keyboard layout from the keymap (i.e., layer and 
   - [Bootstrapping your keymap representation](#bootstrapping-your-keymap-representation)
   - [Tweaking the produced keymap representation](#tweaking-the-produced-keymap-representation)
   - [Producing the SVG](#producing-the-svg)
+  - [Transforming keymaps](#transforming-keymaps)
 - [Customization](#customization)
 - [Miscellanea](#miscellanea)
   - [Custom SVG glyphs](#custom-svg-glyphs)
@@ -147,10 +148,19 @@ And you are done! You can view the output SVG on your browser or use a tool like
 > or an ortho layout with `--ortho-layout` (using YAML syntax for the value) or `-n`/`--cols-thumbs-notation`.
 > See `keymap draw --help` for details.
 
+### Transforming keymaps
+
+Use `keymap transform` to combine layers into one diagram or move combos to a separate layer.
+The command produces a new keymap YAML file that you can pass to `keymap draw`.
+
+![Ferris Sweep with five stacked layers and a separate diagram for selected combos](examples/transform/stacked.svg)
+
+[Reproduce this diagram](TRANSFORM.md#quick-start) or [choose which combos to move](TRANSFORM.md#moving-combos).
+
 ## Customization
 
-Both parsing and drawing can be customized using a configuration file passed to the `keymap` executable.
-This allows you to, for instance, change the default keycode-to-symbol mappings while parsing, or change font sizes, colors etc. while drawing the SVG.
+Use a configuration file to customize `keymap parse`, `keymap transform` and `keymap draw`.
+You can map keycodes to symbols when parsing, hide selected legends when transforming and change fonts or colors when drawing.
 
 Start by dumping the default configuration settings to a file:
 
@@ -160,7 +170,7 @@ keymap dump-config >my_config.yaml
 
 Then, edit the file to change the settings, referring to [CONFIGURATION.md](CONFIGURATION.md). You can delete from the file the settings you don't want to change.
 
-You can then pass this file to either `draw` and `parse` subcommands with the `-c`/`--config` argument (note the location before the subcommand):
+Pass the file with `-c` or `--config` before the subcommand.
 
 ```sh
 keymap -c my_config.yaml parse [...] >my_keymap.yaml
