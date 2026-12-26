@@ -6,7 +6,7 @@
 
 Parse QMK & ZMK keymaps and draw them in vector graphics (SVG) format, with support for visualizing hold-taps and combos that are commonly used with smaller keyboards.
 
-Available as a [command-line tool](#command-line-tool-installation) or a [web application](https://caksoylar.github.io/keymap-drawer).
+Available as a [command-line tool](#get-started) or a [web application](https://caksoylar.github.io/keymap-drawer).
 
 <div align="center">
   <a href="examples/showcase.yaml">
@@ -25,19 +25,17 @@ Available as a [command-line tool](#command-line-tool-installation) or a [web ap
 - Both parsing and drawing are **customizable** with a config file
 - Use **custom SVG icons** for legends, in addition to unicode text
 
-See examples in [the live web demo](https://caksoylar.github.io/keymap-drawer) for example inputs and outputs.
+See [the live web demo](https://caksoylar.github.io/keymap-drawer) for example inputs and outputs.
 
-Compared to to visual editors like [KLE](http://www.keyboard-layout-editor.com/), `keymap-drawer` takes a more programmatic approach.
+Compared to visual editors like [KLE](http://www.keyboard-layout-editor.com/), `keymap-drawer` takes a more programmatic approach.
 It also decouples the physical keyboard layout from the keymap (i.e., layer and combo definitions) and provides the tooling to bootstrap it quickly from existing firmware configuration.
 
 ## Table of Contents
 
 - [Usage](#usage)
-  - [Try it as a web application](#try-it-as-a-web-application)
-  - [Command-line tool installation](#command-line-tool-installation)
-  - [Bootstrapping your keymap representation](#bootstrapping-your-keymap-representation)
-  - [Tweaking the produced keymap representation](#tweaking-the-produced-keymap-representation)
-  - [Producing the SVG](#producing-the-svg)
+  - [Get started](#get-started)
+  - [Draw your first keymap](#draw-your-first-keymap)
+  - [Draw your own keyboard](#draw-your-own-keyboard)
 - [Customization](#customization)
 - [Miscellanea](#miscellanea)
   - [Custom SVG glyphs](#custom-svg-glyphs)
@@ -53,128 +51,144 @@ It also decouples the physical keyboard layout from the keymap (i.e., layer and 
 
 ## Usage
 
-### Try it as a web application
+### Get started
 
-You can try the keymap parsing and drawing functionalities with a [Streamlit](https://streamlit.io) web application available at <https://caksoylar.github.io/keymap-drawer>.
-Below instructions mostly apply for the web interface, where subcommands and option flags are mapped to different widgets in the UX.
+**In your browser:** Open the [web app](https://caksoylar.github.io/keymap-drawer).
+It can parse firmware keymaps and draw from the same keymap YAML as the command line tool.
 
-### Command-line tool installation
-
-The recommended way to install `keymap-drawer` is through [pipx](https://pipx.pypa.io), which sets up an isolated environment and installs the application with a single command:
+**On the command line:** Install the `keymap` command with [pipx](https://pipx.pypa.io) or the Python package manager of your choosing:
 
 ```sh
 pipx install keymap-drawer
 ```
 
-This will make the `keymap` command available in your `PATH` to use:
+Run `keymap --help` to see the available subcommands.
 
-```sh
-keymap --help
+Alternatively, run `pip install keymap-drawer` in a virtual environment, or see [Development](#development) to install from source.
+
+### Draw your first keymap
+
+`keymap-drawer` uses a [YAML-format keymap](KEYMAP_SPEC.md) file as input to draw.
+As an example, consider a six-key macropad with two layers and a combo:
+
+```yaml
+layout:
+  ortho_layout: {rows: 2, columns: 3}
+layers:
+  Base:
+    - [F1, F2, F3]
+    - [F4, F5, {tap: Space, hold: Media}]
+  Media:
+    - [Vol+, ⏮, ⏭]
+    - [Vol−, ⏯, {type: held}]
+combos:
+  - {key_positions: [0, 1], key: Mute, layers: [Base]}
 ```
 
-Alternatively, you can `pip install keymap-drawer` in a virtual environment or install into your user install directory with `pip install --user keymap-drawer`.
-See [the development section](#development) for instructions to install from source.
+Paste the YAML into the web app's keymap input, or save it as `toy.yaml` and run this command:[^windows-output]
 
-> #### ℹ️ Windows command-line issues
->
-> If you are running on Windows, using the `-o`/`--output` parameter to save command outputs to files is recommended instead of redirecting stdout.
-> Otherwise you might run into text encoding issues related to unicode characters in YAMLs and SVGs.
+```sh
+keymap draw toy.yaml > toy.svg
+```
 
-### Bootstrapping your keymap representation
+Open `toy.svg` in a browser to see the result:
 
-**`keymap parse`** command helps to parse an existing QMK or ZMK keymap file into the keymap YAML representation the `draw` command uses to generate SVGs.
-`-c`/`--columns` is an optional parameter that specifies the total number of columns in the keymap to better reorganize output layers.
+<div align="center">
+  <img alt="Six-key macropad with Base and Media layers and a mute combo" src="https://caksoylar.github.io/keymap-drawer/toy.svg"/>
+</div>
 
-- **QMK**: Only json-format keymaps are supported, which can be exported from [QMK Configurator](https://config.qmk.fm/), converted from `keymap.c` via [`qmk c2json`](https://docs.qmk.fm/#/cli_commands?id=qmk-c2json), or from a VIA backup json via [`qmk via2json`](https://docs.qmk.fm/#/cli_commands?id=qmk-via2json):
+The diagram shows three parts of the keymap:
 
-  ```sh
-  # from keymap.c
-  qmk c2json ~/qmk_firmware/keyboards/ferris/keymaps/username/keymap.c | keymap parse -c 10 -q - >sweep_keymap.yaml
+- `layout` defines the _physical layout_: two rows of three keys, arranged ortholinearly.
+- `layers` names each layer and lists the legends on each key. For instance, the last key on `Base` shows `Space` for tap and `Media` for hold.
+- `combos` lists the legends for combos (when multiple keys are pressed together). Since key positions start from `0`, the combo on positions `[0, 1]` draws a `Mute` legend between `F1` and `F2` on `Base`.
 
-  # from VIA backup
-  qmk via2json -kb ferris/sweep sweep_via_backup.json | keymap parse -c 10 -q - >sweep_keymap.yaml
-  ```
+[^windows-output]: On Windows, use `-o`/`--output` instead of `>` to avoid encoding issues. For example: `keymap draw toy.yaml -o toy.svg`.
 
-  Due to current limitations of the `keymap.json` format, combos and `#define`'d layer names will not be present in the parsing output.
-  However you can manually specify layer names using the layer names parameter, e.g. `keymap parse --layer-names Base Sym Nav ...`.
+If you like, try adding `align: top` to the [combo definition](KEYMAP_SPEC.md#combos) and drawing the keymap again to see how it affects the positioning of the `Mute` legend.
 
-- **ZMK**: `.keymap` files are used for parsing. These will be preprocessed similar to the ZMK build system, so `#define`'s and `#include`s will be expanded.
+### Draw your own keyboard
 
-  ```sh
-  keymap parse -c 10 -z ~/zmk-config/config/cradio.keymap >sweep_keymap.yaml
-  ```
+Rather than writing the keymap YAML by hand, you can use **`keymap parse`** to bootstrap it from your existing QMK or ZMK keymap.
+Let's take a Ferris Sweep as an example:
 
-  Currently combos, hold-taps, mod-morphs, sticky keys and layer names can be determined via parsing.
-  For layer names, the value of the `display-name` property will take precedence over the layer's node name if provided.
+**ZMK:** You can use your `.keymap` file directly. It will be parsed like in the ZMK build system, so `#define`s and `#include`s will be expanded.
+
+```sh
+keymap parse -z cradio.keymap > sweep.yaml
+```
+
+Currently combos, hold-taps, mod-morphs, sticky keys and layer names can be determined via parsing.
+For layer names, the value of the `display-name` property will take precedence over the layer's node name if provided.
+
+**QMK:** Only JSON-format keymaps are supported. You can export one from [QMK Configurator](https://config.qmk.fm/), convert `keymap.c` via [`qmk c2json`](https://docs.qmk.fm/#/cli_commands?id=qmk-c2json), or convert a VIA backup via [`qmk via2json`](https://docs.qmk.fm/#/cli_commands?id=qmk-via2json).
+
+```sh
+keymap parse -q keymap.json > sweep.yaml
+```
+
+Due to limitations of the JSON-format keymaps, combos and `#define`'d layer names won't be present in the parsing output.
+However, you can manually add combo definitions and edit the layer names in the resulting `sweep.yaml`, or specify layer names via `--layer-names`.
+
+With either firmware, you can optionally pass `--columns 10` to `keymap parse` to group the keys into rows of ten in the YAML.
+This is just for readability and doesn't affect the physical layout.
+
+At this point you can draw the keymap just like we did for the macropad:
+
+```sh
+keymap draw sweep.yaml > sweep.svg
+```
+
+`keymap parse` will have tried to guess the [physical layout](PHYSICAL_LAYOUTS.md) of your keyboard.
+If it didn't quite get it right, you can tweak the [`layout`](KEYMAP_SPEC.md#layout) field in `sweep.yaml` and draw it again.
+See the linked page for possible options.
+You can also override the layout on the command line, e.g. `keymap draw -k ferris/sweep sweep.yaml > sweep.svg`.
+
+If you need to re-parse your keymap after making changes to the firmware, you can pass the YAML you tweaked to `keymap parse` via `-b`.
+This way the parser will try to preserve your manual tweaks, e.g. how you positioned the combos.
+Make sure to write the output to a **different file** so you don't overwrite the original before the parser gets a chance to read it:
+
+```sh
+keymap parse -b sweep.yaml -z cradio.keymap > sweep-new.yaml
+```
 
 As an alternative to parsing, you can also check out the [examples](examples/) to find a layout similar to yours to use as a starting point.
 
-### Tweaking the produced keymap representation
-
-While the parsing step aims to create a decent starting point, you will likely want to make certain tweaks to the produced keymap representation.
-Please refer to [the keymap schema specification](KEYMAP_SPEC.md) while making changes:
-
-0. (If starting from a QMK keymap) Add combo definitions using key position indices.
-1. Tweak the display form of parsed keys, e.g., replacing `&bootloader` with `BOOT`. (See [the customization section](#customization) to modify parser's behavior.)
-2. If you have combos between non-adjacent keys or 3+ key positions, add `align` and/or `offset` properties in order to position them better
-3. Add or modify `type` specifiers for certain keys, like `"ghost"` for keys optional to the layout
-
-It might be beneficial to start by `draw`'ing the current representation and iterate over these changes, especially for tweaking combo positioning.
-
-> #### ℹ️ Preserving manual modifications
->
-> If you need to re-parse a firmware file after it was changed, you can provide the previous parse output that you tweaked to the
-> parse command via `keymap parse -b old_keymap.yaml ... >new_keymap.yaml` and the tool will try to preserve your manual tweaks.
-
-### Producing the SVG
-
-Final step is to produce the SVG representation using the **`keymap draw`** command.
-However to do that, we need to specify the _physical_ layout of the keyboard, i.e., how many keys there are, where each key is positioned etc.
-
-If you produced your keymap YAML through `keymap parse`, it will have tried to guess the proper layout in the `layout` field of your keymap.
-If you like you can tweak the field value according to the [spec](KEYMAP_SPEC.md#layout), then finally call the draw command:
-
-```sh
-keymap draw sweep_keymap.yaml >sweep_keymap.ortho.svg
-```
-
-And you are done! You can view the output SVG on your browser or use a tool like [CairoSVG](https://cairosvg.org/) or [Inkscape](https://inkscape.org/) to convert to a different format.
-
-> #### ℹ️ Specifying layouts in the CLI
->
-> If you like you can override the layout specification on the command line.
-> For instance you can provide a QMK keyboard name with `-k`/`--qmk-keyboard` and layout with `-l`/`--layout-name`,
-> or an ortho layout with `--ortho-layout` (using YAML syntax for the value) or `-n`/`--cols-thumbs-notation`.
-> See `keymap draw --help` for details.
-
 ## Customization
 
-Both parsing and drawing can be customized using a configuration file passed to the `keymap` executable.
-This allows you to, for instance, change the default keycode-to-symbol mappings while parsing, or change font sizes, colors etc. while drawing the SVG.
+You can specify drawing parameters right in [the keymap YAML](KEYMAP_SPEC.md#draw_config), so you can keep your style customizations along with your keymap in a single file.
+For instance, if you'd like to see `Base` and `Media` side by side, try adding the following to the end of `toy.yaml` and drawing it again:
+
+```yaml
+draw_config:
+  n_columns: 2
+```
+
+Both parsing and drawing can also be customized using a configuration file passed to the `keymap` executable.
+This allows you to, for instance, change the default keycode-to-symbol mappings while parsing, or use the same styling for multiple keymaps.
 
 Start by dumping the default configuration settings to a file:
 
 ```sh
-keymap dump-config >my_config.yaml
+keymap dump-config > my_config.yaml
 ```
 
 Then, edit the file to change the settings, referring to [CONFIGURATION.md](CONFIGURATION.md). You can delete from the file the settings you don't want to change.
+Note that any settings you specify under `draw_config` in the keymap YAML will override the corresponding ones in the configuration file.
 
-You can then pass this file to either `draw` and `parse` subcommands with the `-c`/`--config` argument (note the location before the subcommand):
-
-```sh
-keymap -c my_config.yaml parse [...] >my_keymap.yaml
-keymap -c my_config.yaml draw [...] my_keymap.yaml >my_keymap.svg
-```
-
-Since configuration classes are [Pydantic settings](https://docs.pydantic.dev/usage/settings/) they can also be overridden by environment variables with a `KEYMAP_` prefix:
+You can then pass this file to either `parse` or `draw` with the `-c`/`--config` argument (note the location before the subcommand):
 
 ```sh
-KEYMAP_raw_binding_map='{"&bootloader": "BOOT"}' keymap parse -z zmk-config/config/cradio.keymap >cradio.yaml
+keymap -c my_config.yaml parse -z cradio.keymap > sweep-custom.yaml
+keymap -c my_config.yaml draw sweep-custom.yaml > sweep-custom.svg
 ```
 
-Drawing parameters that are specified in the `draw_config` field can also be overridden in [the keymap YAML](KEYMAP_SPEC.md#draw_config).
-Using this you can preserve your style customizations along with your keymap in a single file.
+Since the configuration classes are [Pydantic settings](https://docs.pydantic.dev/usage/settings/), you can also override settings via environment variables with a `KEYMAP_` prefix.
+For instance, to display `&bootloader` as `BOOT`:
+
+```sh
+KEYMAP_raw_binding_map='{"&bootloader": "BOOT"}' keymap parse -z cradio.keymap > sweep-custom.yaml
+```
 
 ## Miscellanea
 

@@ -3,7 +3,7 @@ name: Deploy static content to Pages
 on:
   push:
     branches: ["main"]
-    paths: ["site"]
+    paths: ["site/**"]
   workflow_dispatch:
 
 # Sets permissions of the GITHUB_TOKEN to allow deployment to GitHub Pages
