@@ -205,7 +205,8 @@ _Default:_ `true`
 
 #### `glyph_tap_size`, `glyph_hold_size`, `glyph_shifted_size`
 
-Height in `px` for SVG glyphs, in different key fields.
+Height in `px` for SVG glyphs for different key fields (left/right and corner legends use `glyph_shifted_size`).
+Width is determined by the SVG's aspect ratio.
 
 _Type:_ `int`
 
@@ -214,6 +215,7 @@ _Default:_ `14`, `12`, `10`
 #### `glyphs`
 
 Mapping of glyph names to be used in key fields to their SVG definitions.
+To style local or fetched glyphs with [`svg_extra_style`](#svg_extra_style), use the `glyph` CSS class or the glyph's name, e.g. `use[class~="mdi:volume-mute"]`.
 
 _Type:_ `dict[str, str]`
 
@@ -224,9 +226,18 @@ _Default:_ Empty
 Mapping of sources to (possibly templated) URLs for fetching SVG glyphs.
 For instance, `$$material:settings$$` will use the value for `material` and replace `{}` in the value with `settings`.
 
+Fetched glyphs are [cached by default](#use_local_cache).
+
 _Type:_ `dict[str, str]`
 
-_Default:_ See [`config.py`](keymap_drawer/config.py)
+_Default:_
+
+- `mdi`: [Pictogrammers Material Design Icons](https://pictogrammers.com/library/mdi/) (use icon name as `id`)
+- `mdil`: [Pictogrammers Material Design Icons Light](https://pictogrammers.com/library/mdil/) (use icon name as `id`)
+- `material`: [Google Material Symbols](https://fonts.google.com/icons) (use value in "Android" tab as `id`)
+- `tabler`: [Tabler Icons](https://tabler.io/icons) ("Outline" style, use icon name as `id`)
+- `phosphor`: [Phosphor Icons](https://phosphoricons.com) (use `<weight>/<name>` as `id`, e.g. `$$phosphor:bold/lock$$`)
+- `fa`: [Font Awesome](https://fontawesome.com/search?ic=free) (use `<type>/<name>` as `id` where `type` is `solid`, `regular` or `brands`, e.g. `$$fa:brands/apple$$`)
 
 #### `use_local_cache`[^1]
 

@@ -180,45 +180,19 @@ Using this you can preserve your style customizations along with your keymap in 
 
 ### Custom SVG glyphs
 
-`keymap-drawer` can also use SVG glyphs for legends, in addition to plain or unicode text. The easiest way to do this is
-to use the `$$source:id$$` notation [certain `source`s](CONFIGURATION.md#glyph_urls), which will automatically fetch
-the SVGs from a given remote `source`, e.g. using `$$mdi:volume-mute$$` will insert the
-[mute icon from Material Design Icons](https://pictogrammers.com/library/mdi/icon/volume-mute/).
-The following `source` values are currently supported:
+You can use `$$source:id$$` as a legend to use a remote SVG from one of the pre-defined sources, instead of plain text.
+For example, `$$mdi:volume-mute$$` displays the
+[Material Design Icons mute icon](https://pictogrammers.com/library/mdi/icon/volume-mute/).
+A glyph must occupy the entire legend field.
+See [`glyph_urls`](CONFIGURATION.md#glyph_urls) for sources and ID formats.
 
-- `mdi`: [Pictogrammers Material Design Icons](https://pictogrammers.com/library/mdi/) (use icon name as `id`)
-- `mdil`: [Pictogrammers Material Design Icons Light](https://pictogrammers.com/library/mdil/) (use icon name as `id`)
-- `material`: [Google Material Symbols](https://fonts.google.com/icons) (use value in "Android" tab as `id`)
-- `tabler`: [Tabler Icons](https://tabler.io/icons) ("Outline" style, use icon name as `id`)
-- `phosphor`: [Phosphor Icons](https://phosphoricons.com) (use `<weight>/<name>` as `id`, e.g. `$$phosphor:bold/lock$$`)
-- `fa`: [Font Awesome](https://fontawesome.com/search?ic=free) (use `<type>/<name>` as `id` where `type` is `solid`, `regular` or `brands`, e.g. `$$fa:brands/apple$$`)
-
-Fetched SVGs will be [cached by default](CONFIGURATION.md#use_local_cache) to speed up future runs.
-
-The height of the SVG is bound by the config properties `glyph_{tap,hold,shifted}_size` and width will maintain the aspect ratio.
-To allow for customization, glyphs are assigned CSS classes `glyph` and `<glyph_name>`.
-SVG glyphs currently cannot be used alongside other text in the same legend field.
-
-Instead of automatically fetching them from remote sources, you can also define custom SVG blocks under `draw_config`.
-After a glyph is defined this way it can be used in key fields via the glyph name surrounded by `$$`, e.g. `$$vol_up$$`.
-The provided SVG must specify a `viewBox`, given that positional or dimensional properties will be calculated by `keymap-drawer`:
+To use your own SVG, you can define it under `draw_config.glyphs` in your keymap YAML or config file, with a `viewBox` attribute.
+Below is an example glyph definition that you can use with `$$dot$$` as a legend in your keymap YAML:
 
 ```yaml
 draw_config:
-  # specify the size to bound the vertical dimension of your glyph, below are defaults
-  glyph_tap_size: 14
-  glyph_hold_size: 12
-  glyph_shifted_size: 10
-  glyphs: # mapping of glyph name to be used to svg definition
-    vol_up: |
-      <svg viewBox="2 3 34 33">
-        <path style="stroke: black; fill: black;" d="M23.41,25.25a1,1,0,0,1-.54-1.85,6.21,6.21,0,0,0-.19-10.65,1,1,0,1,1,1-1.73,8.21,8.21,0,0,1,.24,14.06A1,1,0,0,1,23.41,25.25Z"/>
-        <path style="stroke: black; fill: black;" d="M25.62,31.18a1,1,0,0,1-.45-1.89A12.44,12.44,0,0,0,25,6.89a1,1,0,1,1,.87-1.8,14.44,14.44,0,0,1,.24,26A1,1,0,0,1,25.62,31.18Z"/>
-        <path style="stroke: black; fill: black;" d="M18.33,4,9.07,12h-6a1,1,0,0,0-1,1v9.92a1,1,0,0,0,1,1H8.88l9.46,8.24A1,1,0,0,0,20,31.43V4.72A1,1,0,0,0,18.33,4Z"/>
-      </svg>
-layers:
-  Media:
-    - ["", "$$vol_up$$", "", "", ""]
+  glyphs:
+    dot: '<svg viewBox="0 0 10 10"><circle cx="5" cy="5" r="4"/></svg>'
 ```
 
 ### Automated drawing workflow
@@ -228,7 +202,6 @@ To do that you can add a new workflow to your repo at `.github/workflows/draw-ke
 
 <!-- prettier-ignore -->
 ```yaml
-# Example for using the keymap-drawer ZMK user config workflow
 name: Draw ZMK keymaps
 on:
   workflow_dispatch:  # can be triggered manually
@@ -237,7 +210,6 @@ on:
       - "config/*.keymap"
       - "config/*.dtsi"
       - "keymap_drawer.config.yaml"
-      # - 'boards/*/*/*.keymap'
 
 jobs:
   draw:
@@ -245,74 +217,36 @@ jobs:
     permissions:
       contents: write  # allow workflow to commit to the repo
     with:
-      keymap_patterns: "config/*.keymap"        # path to the keymaps to parse
-      config_path: "keymap_drawer.config.yaml"  # config file, ignored if not exists
-      output_folder: "keymap-drawer"            # path to save produced SVG and keymap YAML files
-      parse_args: ""  # map of extra args to pass to `keymap parse`, e.g. "corne:'-l Def Lwr Rse' cradio:''"
-      draw_args: ""   # map of extra args to pass to `keymap draw`, e.g. "corne:'-k corne_rotated' cradio:'-k paroxysm'"
-```
+      keymap_patterns: "config/*.keymap"  # path to the keymaps to parse
+ ```
 
-#### Modifying the workflow-generated commit
-
-The workflow will add the generated SVG and keymap representation YAML files to the `output_folder`, and generate a new commit with commit message "keymap-drawer render" by default.
-You can modify this commit message with the `commit_message` input param, e.g.:
-
-```yaml
-jobs:
-  draw:
-    uses: caksoylar/keymap-drawer/.github/workflows/draw-zmk.yml@main
-    with:
-      # Use the triggering commit's message, prepending the "[Draw]" tag
-      commit_message: "[Draw] ${{ github.event.head_commit.message }}"
-      # …other inputs
-```
-
-Alternatively, you can choose to amend the triggering commit instead of generating a new one by using the `amend_commit: true` option.
-In this case the triggering commit's message will be used by default, and the `commit_message` input will be ignored. E.g.:
-
-```yaml
-jobs:
-  draw:
-    uses: caksoylar/keymap-drawer/.github/workflows/draw-zmk.yml@main
-    with:
-      amend_commit: true
-      # …other inputs
-```
-
-> #### ⚠️ Rewriting history
->
-> You should understand the implications of rewriting history if you amend a commit that has already been published.
-> See [remarks](https://git-scm.com/docs/git-rebase#_recovering_from_upstream_rebase) in `git-rebase` documentation.
+By default, the workflow parses `config/*.keymap` and commits the generated YAML and SVG files to `keymap-drawer/`.
+If your keymaps live elsewhere, update both `push.paths` and `with.keymap_patterns`.
+See the [reusable workflow inputs](.github/workflows/draw-zmk.yml#L6) for other options to use under `with:`,
+such as amending the previous commit instead of creating a new one (rewrites branch history), or specifying `keymap parse` or `keymap draw` options per keyboard.
 
 ### ZMK locale headers
 
-If you use locale headers via [`zmk-locales`](https://github.com/joelspadin/zmk-locales) module or [`zmk-locale-generator`](https://github.com/joelspadin/zmk-locale-generator),
-you might want to preserve the keycode names without the locale prefix for `keymap-drawer` to parse.
+If you use a locale header from [`zmk-locales`](https://github.com/joelspadin/zmk-locales) or [`zmk-locale-generator`](https://github.com/joelspadin/zmk-locale-generator),
+guard the include so `keymap-drawer` sees the locale keycode names instead of expanding them:
 
-To do that, follow these two steps:
+```c
+#ifndef KEYMAP_DRAWER
+#include "keys_de.h"
+#endif
+```
 
-1. Put the locale header `#include` in a define guard so it isn't processed by `keymap-drawer`:
+Then set [`zmk_remove_keycode_prefix`](CONFIGURATION.md#zmk_remove_keycode_prefix) to strip the locale prefix before mapping keycodes:
 
-   ```c
-   #ifndef KEYMAP_DRAWER
-   #include "keys_de.h"
-   #endif
-   ```
-
-   This step should not be necessary if you use `zmk-locales` as a module, like `#include <locale/keys_de.h>`.
-
-2. Remove the locale prefix from the keycodes, so that they can be converted easier using [`zmk_keycode_map`](CONFIGURATION.md#zmk_keycode_map).
-   This can be done via the `zmk_remove_keycode_prefix` [configuration option](CONFIGURATION.md#zmk_remove_keycode_prefix):
-
-   ```yaml
-   parse_config:
-     zmk_remove_keycode_prefix: ["DE_"]
-   ```
+```yaml
+parse_config:
+  zmk_remove_keycode_prefix: ["DE_"]
+```
 
 ### Using with zmk-helpers
 
 Using [`zmk-helpers`](https://github.com/urob/zmk-helpers) will break the parsing of ZMK keymaps by default.
-Check out [this document](https://github.com/urob/zmk-helpers/blob/main/docs/keymap_drawer.md) that describes the configuration setting needed to enable parsing.
+Check out its [keymap-drawer setup instructions](https://github.com/urob/zmk-helpers/blob/main/docs/keymap_drawer.md) that describes the configuration settings needed.
 
 ## Community
 
